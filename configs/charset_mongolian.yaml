@@ -1,0 +1,195 @@
+# Strict Unicode 12.1+ / 14.0 (GB/T 26226) Traditional Mongolian OCR Charset (v1.0)
+# Scope: Traditional (Hudum) Mongolian + classical book Ali Gali letters + digits + punctuation.
+# All characters are stored as explicit Unicode codepoint hex strings to avoid rendering/copy ambiguity.
+
+version: "1.0"
+standard: "Unicode 12.1+ / 14.0 (GB/T 26226)"
+
+special_tokens:
+  - "<pad>"    # 0 - sequence padding
+  - "<bos>"    # 1 - decoder start of sequence
+  - "<eos>"    # 2 - decoder end of sequence
+  - "<unk>"    # 3 - unknown character fallback
+  - "<blank>"  # 4 - CTC blank token
+
+groups:
+  whitespace_and_controls:
+    - "0020"  # SPACE
+    - "202F"  # NARROW NO-BREAK SPACE (NNBSP - mandatory before case suffixes)
+    - "180B"  # MONGOLIAN FREE VARIATION SELECTOR ONE (FVS1)
+    - "180C"  # MONGOLIAN FREE VARIATION SELECTOR TWO (FVS2)
+    - "180D"  # MONGOLIAN FREE VARIATION SELECTOR THREE (FVS3)
+    - "180F"  # MONGOLIAN FREE VARIATION SELECTOR FOUR (FVS4, Unicode 14.0)
+    - "180E"  # MONGOLIAN VOWEL SEPARATOR (MVS)
+    - "200C"  # ZERO WIDTH NON-JOINER (ZWNJ)
+    - "200D"  # ZERO WIDTH JOINER (ZWJ)
+
+  mongolian_punctuation:
+    - "1800"  # MONGOLIAN BIRGA
+    - "1801"  # MONGOLIAN ELLIPSIS
+    - "1802"  # MONGOLIAN COMMA
+    - "1803"  # MONGOLIAN FULL STOP
+    - "1804"  # MONGOLIAN COLON
+    - "1805"  # MONGOLIAN FOUR DOTS
+    - "1806"  # MONGOLIAN TODO SOFT HYPHEN
+    - "1807"  # MONGOLIAN SIBE SYLLABLE BOUNDARY MARKER
+    - "1808"  # MONGOLIAN MANCHU COMMA
+    - "1809"  # MONGOLIAN MANCHU FULL STOP
+    - "180A"  # MONGOLIAN NIRUGU
+
+  mongolian_digits:
+    - "1810"  # 0
+    - "1811"  # 1
+    - "1812"  # 2
+    - "1813"  # 3
+    - "1814"  # 4
+    - "1815"  # 5
+    - "1816"  # 6
+    - "1817"  # 7
+    - "1818"  # 8
+    - "1819"  # 9
+
+  mongolian_letters:
+    - "1820"  # A
+    - "1821"  # E
+    - "1822"  # I
+    - "1823"  # O
+    - "1824"  # U
+    - "1825"  # OE
+    - "1826"  # UE
+    - "1827"  # EE
+    - "1828"  # NA
+    - "1829"  # ANG
+    - "182A"  # BA
+    - "182B"  # PA
+    - "182C"  # QA
+    - "182D"  # GA
+    - "182E"  # MA
+    - "182F"  # LA
+    - "1830"  # SA
+    - "1831"  # SHA
+    - "1832"  # TA
+    - "1833"  # DA
+    - "1834"  # CHA
+    - "1835"  # JA
+    - "1836"  # YA
+    - "1837"  # RA
+    - "1838"  # WA
+    - "1839"  # FA
+    - "183A"  # KA
+    - "183B"  # KHA
+    - "183C"  # TSA
+    - "183D"  # ZA
+    - "183E"  # HAA
+    - "183F"  # ZRA
+    - "1840"  # LHA
+    - "1841"  # ZHI
+    - "1842"  # CHI
+
+  mongolian_ali_gali_letters:
+    # Frequently encountered in classical Mongolian books, loanwords, and historical prints
+    - "1880"  # ANUSVARA ONE
+    - "1881"  # VISARGA ONE
+    - "1882"  # DAMARU
+    - "1883"  # UBADAMA
+    - "1884"  # INVERTED UBADAMA
+    - "1885"  # BALUDA
+    - "1886"  # THREE BALUDA
+    - "1887"  # ALI GALI A
+    - "1888"  # ALI GALI I
+    - "1889"  # ALI GALI KA
+    - "188A"  # ALI GALI NGA
+    - "188B"  # ALI GALI CA
+    - "188C"  # ALI GALI TTA
+    - "188D"  # ALI GALI TTHA
+    - "188E"  # ALI GALI DDA
+    - "188F"  # ALI GALI NNA
+    - "1890"  # ALI GALI TA
+    - "1891"  # ALI GALI DA
+    - "1892"  # ALI GALI PA
+    - "1893"  # ALI GALI PHA
+    - "1894"  # ALI GALI SSA
+    - "1895"  # ALI GALI ZHA
+    - "1896"  # ALI GALI ZA
+    - "1897"  # ALI GALI AH
+    - "1898"  # TODO ALI GALI TA
+    - "1899"  # TODO ALI GALI ZHA
+    - "189A"  # MANCHU ALI GALI GHA
+    - "189B"  # MANCHU ALI GALI NGA
+    - "189C"  # MANCHU ALI GALI CA
+    - "189D"  # MANCHU ALI GALI JHA
+    - "189E"  # MANCHU ALI GALI TTA
+    - "189F"  # MANCHU ALI GALI DDHA
+    - "18A0"  # MANCHU ALI GALI TA
+    - "18A1"  # MANCHU ALI GALI DHA
+    - "18A2"  # MANCHU ALI GALI SSA
+    - "18A3"  # MANCHU ALI GALI CYA
+    - "18A4"  # MANCHU ALI GALI ZHA
+    - "18A5"  # MANCHU ALI GALI ZA
+    - "18A6"  # ALI GALI HALF U
+    - "18A7"  # ALI GALI HALF YA
+    - "18A8"  # MANCHU ALI GALI BHA
+    - "18A9"  # ALI GALI DAGALGA
+    - "18AA"  # MANCHU ALI GALI LHA
+
+  arabic_digits:
+    - "0030"  # 0
+    - "0031"  # 1
+    - "0032"  # 2
+    - "0033"  # 3
+    - "0034"  # 4
+    - "0035"  # 5
+    - "0036"  # 6
+    - "0037"  # 7
+    - "0038"  # 8
+    - "0039"  # 9
+
+  common_book_punctuation:
+    - "0021"  # !
+    - "0022"  # "
+    - "0025"  # %
+    - "0027"  # '
+    - "0028"  # (
+    - "0029"  # )
+    - "002B"  # +
+    - "002C"  # ,
+    - "002D"  # -
+    - "002E"  # .
+    - "002F"  # /
+    - "003A"  # :
+    - "003B"  # ;
+    - "003D"  # =
+    - "003F"  # ?
+    - "005B"  # [
+    - "005D"  # ]
+    - "00AB"  # «
+    - "00B7"  # ·
+    - "00BB"  # »
+    - "2013"  # – EN DASH
+    - "2014"  # — EM DASH
+    - "2018"  # ‘
+    - "2019"  # ’
+    - "201C"  # “
+    - "201D"  # ”
+    - "2026"  # …
+    - "2039"  # ‹
+    - "203A"  # ›
+    - "2048"  # ⁈
+    - "2049"  # ⁉
+    - "3008"  # 〈
+    - "3009"  # 〉
+    - "300A"  # 《
+    - "300B"  # 》
+    - "300C"  # 「
+    - "300D"  # 」
+    - "300E"  # 『
+    - "300F"  # 』
+    - "3010"  # 【
+    - "3011"  # 】
+    - "3014"  # 〔
+    - "3015"  # 〕
+    - "FF01"  # ！
+    - "FF08"  # （
+    - "FF09"  # ）
+    - "FF1A"  # ：
+    - "FF1F"  # ？

@@ -1,0 +1,48 @@
+# Training configuration for Mongolia-OCR Hybrid CTC-Attention Recognizer (v1.0)
+# Designed to train smoothly on Colab T4 (16GB), L4 (24GB), RTX 4090 (24GB), or A100.
+
+seed: 42
+charset_path: "configs/charset_mongolian.yaml"
+
+data:
+  train_shards: "data/shards/train/train-*.tar"
+  val_shards: "data/shards/val/val-*.tar"
+  img_height: 48
+  max_img_width: 1536
+  max_label_len: 160
+  batch_size: 48
+  val_batch_size: 64
+  num_workers: 4
+  shuffle_buffer: 4000
+  train_augment: true
+
+model:
+  d_model: 384
+  nhead: 6
+  enc_layers: 4
+  dec_layers: 4
+  dim_feedforward: 1536
+  dropout: 0.1
+  max_pos_len: 1024
+
+loss:
+  ctc_weight: 0.30
+  label_smoothing: 0.05
+
+optim:
+  lr: 3.0e-4
+  min_lr: 1.0e-5
+  weight_decay: 0.01
+  betas: [0.9, 0.98]
+  grad_clip: 1.0
+  warmup_steps: 1500
+  max_epochs: 30
+  # Optional explicit step cap for streaming WebDataset runs (null = use epoch-based length)
+  steps_per_epoch: null
+
+checkpoint:
+  output_dir: "checkpoints/rec_hybrid_v1"
+  save_every_steps: 1000
+  eval_every_steps: 1000
+  log_every_steps: 50
+  keep_last_k: 3

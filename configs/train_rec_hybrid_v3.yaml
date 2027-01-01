@@ -1,0 +1,49 @@
+# Training configuration for Mongolia-OCR v3:
+# High-Res 64px + 2x Horizontal Stride (2.67x sharper tooth resolution!) + Real-Book Self-Training!
+# Warm-starts seamlessly from v2 best.pt (100% weight transfer incl. interpolated collapse_h 3->4).
+
+seed: 2026
+charset_path: "configs/charset_mongolian.yaml"
+
+data:
+  train_shards: "data/shards_v3/train/shards/train*.tar"
+  val_shards: "data/shards_v3/val/shards/val*.tar"
+  img_height: 64
+  max_img_width: 2048
+  max_label_len: 185
+  batch_size: 24
+  val_batch_size: 32
+  num_workers: 4
+  shuffle_buffer: 6000
+  train_augment: true
+
+model:
+  d_model: 384
+  nhead: 6
+  enc_layers: 4
+  dec_layers: 4
+  dim_feedforward: 1536
+  dropout: 0.1
+  horiz_downsample: 2
+  max_pos_len: 1280
+
+loss:
+  ctc_weight: 0.25
+  label_smoothing: 0.05
+
+optim:
+  lr: 1.5e-4
+  min_lr: 5.0e-6
+  weight_decay: 0.01
+  betas: [0.9, 0.98]
+  grad_clip: 1.0
+  warmup_steps: 1000
+  max_epochs: 6
+  steps_per_epoch: 9000
+
+checkpoint:
+  output_dir: "checkpoints/rec_hybrid_v3"
+  save_every_steps: 1000
+  eval_every_steps: 1000
+  log_every_steps: 50
+  keep_last_k: 3

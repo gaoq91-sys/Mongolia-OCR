@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mongolia-OCR · 传统蒙古文标准编码识别与校对</title>
+  <style id="dynamicFontStyle"></style>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --border: #e2ddd3;
+      --text: #1f2421;
+      --muted: #69706b;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --active-box: #dc2626;
+      --radius: 10px;
+      --mong-font: "Noto Sans Mongolian", "Mongolian Baiti", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.2px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .badge.warn { background: var(--warn-bg); color: #92400e; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button, .file-btn, select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover, .file-btn:hover, select:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { opacity: 0.92; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="number"] {
+      width: 52px;
+      padding: 5px 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 12px 18px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+    .panel-header {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+    }
+    .panel-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dropzone {
+      width: 100%;
+      height: 100%;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .upload-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      max-width: 92%;
+      max-height: 92%;
+      padding: 12px;
+    }
+    .upload-preview img {
+      max-width: 100%;
+      max-height: calc(100vh - 260px);
+      border-radius: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      object-fit: contain;
+    }
+    .upload-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .timer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      min-width: 96px;
+      justify-content: center;
+    }
+    .timer-badge.running {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .timer-badge.done {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #047857;
+    }
+    .spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: -1px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress-bar-wrap {
+      flex: 0 0 auto;
+      height: 3px;
+      width: 100%;
+      background: var(--border);
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0f766e, #14b8a6);
+      transition: width 0.16s ease-out;
+    }
+    @keyframes streamFadeIn {
+      from { opacity: 0; background: rgba(15, 118, 110, 0.22); }
+      to { opacity: 1; background: transparent; }
+    }
+    .mong-line.stream-in {
+      animation: streamFadeIn 0.45s ease-out;
+    }
+    .scan-stage {
+      position: relative;
+      display: none;
+      line-height: 0;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .scan-stage img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .scan-stage svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .bbox-rect {
+      fill: rgba(15, 118, 110, 0.06);
+      stroke: rgba(15, 118, 110, 0.78);
+      stroke-width: 2;
+      cursor: pointer;
+      transition: fill 0.12s, stroke 0.12s;
+    }
+    .bbox-rect:hover, .bbox-rect.active {
+      fill: rgba(220, 38, 38, 0.14);
+      stroke: var(--active-box);
+      stroke-width: 3;
+    }
+    .bbox-num {
+      fill: #0f766e;
+      font-size: 18px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    /* Right pane: viewport-fitted vertical-lr book layout with ZERO scrollbars */
+    .vertical-viewport {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vertical-inner {
+      writing-mode: vertical-lr;
+      -webkit-writing-mode: vertical-lr;
+      font-family: var(--mong-font);
+      font-size: 26px;
+      line-height: 1.75;
+      transform-origin: center center;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-height: 100%;
+    }
+    .mong-col {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      flex-wrap: nowrap;
+    }
+    .mong-line {
+      padding: 4px 3px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+    .mong-line:hover, .mong-line.active { background: var(--accent-soft); }
+    .word-tok { padding: 1px 1px; border-radius: 3px; cursor: pointer; transition: background 0.1s; }
+    .word-tok:hover { background: rgba(15, 118, 110, 0.14); }
+    .word-tok.flagged {
+      background: var(--warn-bg);
+      border-left: 2px solid var(--warn-border);
+      cursor: pointer;
+    }
+    .word-tok.flagged:hover { background: #fde68a; }
+    .vertical-editor-viewport {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .vertical-editor {
+      writing-mode: vertical-lr;
+      -webkit-writing-mode: vertical-lr;
+      font-family: var(--mong-font);
+      font-size: 26px;
+      line-height: 1.75;
+      transform-origin: center center;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      outline: none;
+    }
+    .edit-line {
+      padding: 4px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      border-top: 2px solid transparent;
+      outline: none;
+      caret-color: var(--accent);
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .edit-line:hover { background: rgba(15, 118, 110, 0.05); }
+    .edit-line:focus, .edit-line.active {
+      background: var(--accent-soft);
+      border-top-color: var(--accent);
+    }
+    .zoom-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .zoom-wrap input[type="range"] {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .zoom-val { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+    .popover {
+      position: fixed;
+      z-index: 99;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.16);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-width: 280px;
+      max-width: 420px;
+      display: none;
+      font-size: 13px;
+    }
+    .popover h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pop-close {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 4px;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .pop-close:hover { color: var(--text); }
+    .pop-section-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 6px 0 4px;
+    }
+    .latin-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 6px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .lat-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: #fff;
+      color: var(--text);
+      line-height: 1.2;
+      user-select: none;
+    }
+    .lat-chip.swappable {
+      border-color: rgba(15, 118, 110, 0.38);
+      border-style: dashed;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .lat-chip.swappable:hover { background: var(--accent-soft); border-style: solid; }
+    .lat-chip.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .lat-chip.ctrl {
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 11px;
+    }
+    .swap-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(15, 118, 110, 0.28);
+      font-size: 12px;
+    }
+    .swap-opt {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: #fff;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .swap-opt:first-of-type {
+      background: var(--accent);
+      color: #fff;
+    }
+    .swap-opt:hover { opacity: 0.88; }
+    .alt-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      margin-top: 6px;
+      padding: 5px 9px;
+    }
+    .alt-mong {
+      font-family: var(--mong-font);
+      font-size: 18px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .alt-latin {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .lat-diff {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .pop-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hover-latin-bar {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 50vw;
+    }
+    .status-bar {
+      flex: 0 0 auto;
+      padding: 6px 20px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Mongolia-OCR</h1>
+      <span id="stdBadge" class="badge">GB/T 25914-2023 / MW 双标准</span>
+      <span id="modelBadge" class="badge warn">检查模型状态...</span>
+    </div>
+    <div class="controls">
+      <label class="file-btn">
+        选择图片 / PDF 书籍
+        <input id="fileInput" type="file" accept="image/*,.pdf" hidden />
+      </label>
+      <select id="decodeMode" title="解码策略">
+        <option value="decoder" selected>高精度精修 (Decoder+LM · 推荐)</option>
+        <option value="hybrid_fast">均衡加速 (Hybrid Fast)</option>
+        <option value="ctc">极速扫描 (CTC Only)</option>
+      </select>
+      <select id="exportStandard" title="选择复制与导出的蒙古文编码标准（一键双标准无损互转）">
+        <option value="unicode_12_1" selected>标准: 国标 GB/T 25914-2023 / Unicode 14.0+ (202F)</option>
+        <option value="mw_gb26226">标准: 传统 MW 民委 / 蒙科立兼容 (180E)</option>
+      </select>
+      <label style="font-size:12px;color:var(--muted);">
+        页 <input id="startPage" type="number" value="1" min="1" />
+      </label>
+      <label style="font-size:12px;color:var(--muted);">
+        张数 <input id="maxPages" type="number" value="3" min="1" max="20" />
+      </label>
+      <span id="timerBadge" class="timer-badge" title="任务实时耗时（毫秒）">⏱ 0 ms</span>
+      <button id="runBtn" class="primary" disabled>开始识别</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-header">
+        <span id="scanInfo">原图与竖排检测框（列从左到右）</span>
+        <div id="pageNav" style="display:none;align-items:center;gap:6px;">
+          <button id="prevPage">上一页</button>
+          <span id="pageLabel">1 / 1</span>
+          <button id="nextPage">下一页</button>
+        </div>
+      </div>
+      <div id="leftBody" class="panel-body">
+        <div id="dropzone" class="dropzone">
+          <p style="font-size:15px;margin:0 0 8px;color:var(--text);">拖拽或点击上方按钮上传蒙古文书籍扫描图 / PDF</p>
+          <p style="font-size:12px;margin:0;">自适应整页比例无滚动条展示 · 自动纠偏 · 竖排多栏切分 · 列从左到右</p>
+        </div>
+        <div id="scanStage" class="scan-stage"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button id="modeVertBtn" class="primary">竖排校对</button>
+          <button id="modeEditBtn">竖排编辑</button>
+          <button id="layoutFidelityBtn" class="primary" title="按原图位置还原段首缩进、标题与作者留白">原版排版</button>
+          <select id="fontSelect" title="切换标准 Unicode 12.1+ 蒙古文显示字体"></select>
+          <label class="zoom-wrap" title="调整右侧文字显示大小（双击滑块重置为自适应 100%）">
+            字号
+            <input id="textScaleSlider" type="range" min="60" max="180" value="100" step="5" />
+            <span id="textScaleVal" class="zoom-val">100%</span>
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="saveCorrBtn" disabled title="将当前页人工改对的文本存入 data/real_corrections/ 用于 v2 微调">存为微调样本</button>
+          <button id="copyBtn" disabled>复制</button>
+          <button id="dlTxtBtn" disabled>.txt</button>
+          <button id="dlJsonBtn" disabled>.json</button>
+        </div>
+      </div>
+      <div id="progressBarWrap" class="progress-bar-wrap"><div id="progressBarFill" class="progress-bar-fill"></div></div>
+      <div id="rightBody" class="panel-body">
+        <div id="verticalViewport" class="vertical-viewport">
+          <div id="verticalInner" class="vertical-inner">
+            <span style="color:var(--muted);font-size:13px;writing-mode:horizontal-tb;">
+              识别结果将按整页比例自适应缩放展示（无滚动条），低置信度词将标黄供点击一键校对。
+            </span>
+          </div>
+        </div>
+        <div id="editViewport" class="vertical-editor-viewport">
+          <div id="verticalEditor" class="vertical-editor"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="popover" class="popover"></div>
+
+  <footer class="status-bar">
+    <span id="statusText">就绪</span>
+    <span id="hoverLatinBar" class="hover-latin-bar">悬停或点击任意词查看拉丁转写与同型字切换</span>
+  </footer>
+
+  <script>
+    let selectedFile = null;
+    let ocrData = null;
+    let curPageIdx = 0;
+    let availableFonts = [];
+    let currentFontMeta = { id: "default", suffix_separator: "202F" };
+    const loadedFontIds = new Set();
+
+    const fileInput = document.getElementById("fileInput");
+    const runBtn = document.getElementById("runBtn");
+    const dropzone = document.getElementById("dropzone");
+    const leftBody = document.getElementById("leftBody");
+    const rightBody = document.getElementById("rightBody");
+    const scanStage = document.getElementById("scanStage");
+    const verticalViewport = document.getElementById("verticalViewport");
+    const verticalInner = document.getElementById("verticalInner");
+    const editViewport = document.getElementById("editViewport");
+    const verticalEditor = document.getElementById("verticalEditor");
+    const fontSelect = document.getElementById("fontSelect");
+    const layoutFidelityBtn = document.getElementById("layoutFidelityBtn");
+    const exportStandard = document.getElementById("exportStandard");
+    const stdBadge = document.getElementById("stdBadge");
+    const timerBadge = document.getElementById("timerBadge");
+    const progressBarWrap = document.getElementById("progressBarWrap");
+    const progressBarFill = document.getElementById("progressBarFill");
+    const textScaleSlider = document.getElementById("textScaleSlider");
+    const textScaleVal = document.getElementById("textScaleVal");
+    const statusText = document.getElementById("statusText");
+    const hoverLatinBar = document.getElementById("hoverLatinBar");
+    const popover = document.getElementById("popover");
+    popover.addEventListener("click", (e) => e.stopPropagation());
+
+    const MONG_LATIN_MAP = {
+      "\u1820": "a", "\u1821": "e", "\u1822": "i", "\u1823": "o", "\u1824": "u",
+      "\u1825": "ö", "\u1826": "ü", "\u1827": "ē", "\u1828": "n", "\u1829": "ng",
+      "\u182a": "b", "\u182b": "p", "\u182c": "q", "\u182d": "g", "\u182e": "m",
+      "\u182f": "l", "\u1830": "s", "\u1831": "š", "\u1832": "t", "\u1833": "d",
+      "\u1834": "č", "\u1835": "j", "\u1836": "y", "\u1837": "r", "\u1838": "w",
+      "\u1839": "f", "\u183a": "k", "\u183b": "kh", "\u183c": "c", "\u183d": "z",
+      "\u183e": "h", "\u183f": "ž", "\u1840": "lh", "\u1841": "ži", "\u1842": "či",
+      "\u1810": "0", "\u1811": "1", "\u1812": "2", "\u1813": "3", "\u1814": "4",
+      "\u1815": "5", "\u1816": "6", "\u1817": "7", "\u1818": "8", "\u1819": "9",
+      "\u1800": "᠀", "\u1801": "…", "\u1802": ",", "\u1803": ".", "\u1804": ":",
+      "\u1805": "::", "\u180a": "_",
+      "\u202f": "-", "\u180e": "'",
+      "\u180b": "¹", "\u180c": "²", "\u180d": "³", "\u180f": "⁴",
+      "\u200c": "∣", "\u200d": "⋈",
+    };
+
+    const CTRL_NAMES = {
+      "\u202f": "NNBSP (U+202F 格助词连接符)",
+      "\u180e": "MVS (U+180E 词尾元音分隔符)",
+      "\u180b": "FVS1 (U+180B)",
+      "\u180c": "FVS2 (U+180C)",
+      "\u180d": "FVS3 (U+180D)",
+      "\u180f": "FVS4 (U+180F)",
+      "\u200c": "ZWNJ (U+200C)",
+      "\u200d": "ZWJ (U+200D)",
+    };
+
+    const HOMOGRAPH_OPTIONS = {
+      "\u1823": ["\u1824", "\u1825", "\u1826", "\u1832", "\u1833"], // o -> u, ö, ü, t, d
+      "\u1824": ["\u1823", "\u1826", "\u1825", "\u1832", "\u1833"], // u -> o, ü, ö, t, d
+      "\u1825": ["\u1826", "\u1823", "\u1824", "\u1832", "\u1833"], // ö -> ü, o, u, t, d
+      "\u1826": ["\u1825", "\u1824", "\u1823", "\u1832", "\u1833"], // ü -> ö, u, o, t, d
+      "\u1832": ["\u1833", "\u1823", "\u1824", "\u1825", "\u1826"], // t -> d, o, u, ö, ü
+      "\u1833": ["\u1832", "\u1823", "\u1824", "\u1825", "\u1826"], // d -> t, o, u, ö, ü
+      "\u1820": ["\u1821", "\u1828"],                               // a -> e, n
+      "\u1821": ["\u1820", "\u1828"],                               // e -> a, n
+      "\u1828": ["\u1820", "\u1821"],                               // n -> a, e
+      "\u182c": ["\u182d"],                                         // q -> g
+      "\u182d": ["\u182c"],                                         // g -> q
+      "\u1830": ["\u1831"],                                         // s -> š
+      "\u1831": ["\u1830"],                                         // š -> s
+      "\u1822": ["\u1836"],                                         // i -> y
+      "\u1836": ["\u1822"],                                         // y -> i
+      "\u1834": ["\u1835"],                                         // č -> j
+      "\u1835": ["\u1834"],                                         // j -> č
+      "\u182a": ["\u182b"],                                         // b -> p
+      "\u182b": ["\u182a"],                                         // p -> b
+    };
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function mongolianCharToLatin(ch) {
+      if (Object.prototype.hasOwnProperty.call(MONG_LATIN_MAP, ch)) return MONG_LATIN_MAP[ch];
+      const cp = ch.codePointAt(0);
+      if (cp >= 0x1880 && cp <= 0x18aa) {
+        return `[AG:${cp.toString(16).toUpperCase()}]`;
+      }
+      return ch;
+    }
+
+    function mongolianToLatin(str) {
+      if (!str) return "";
+      return Array.from(str).map(mongolianCharToLatin).join("");
+    }
+
+    function formatCodePoints(str) {
+      return Array.from(str || "")
+        .map((ch) => ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"))
+        .join(" ");
+    }
+
+    function renderLatinDiffHtml(baseStr, altStr) {
+      const a = Array.from(baseStr || "");
+      const b = Array.from(altStr || "");
+      const m = a.length, n = b.length;
+      // Compute LCS table to highlight only truly changed characters in altStr
+      const dp = Array.from({ length: m + 1 }, () => new Int16Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      let i = 0, j = 0;
+      const out = [];
+      while (j < n) {
+        if (i < m && a[i] === b[j]) {
+          out.push(escapeHtml(mongolianCharToLatin(b[j])));
+          i++; j++;
+        } else if (i < m && dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
+        } else {
+          out.push(`<mark class="lat-diff">${escapeHtml(mongolianCharToLatin(b[j]))}</mark>`);
+          j++;
+        }
+      }
+      return out.join("");
+    }
+    let isEditMode = false;
+    let keepOriginalLayout = true;
+    let userTextZoom = 1.0;
+
+    function computePageLayoutStats(page) {
+      const boxes = (page._bboxes && page._bboxes.length)
+        ? page._bboxes
+        : (page.lines || []).map((l) => l.bbox);
+      if (!boxes.length) return null;
+
+      const sortedY0 = boxes.map((b) => b[1]).sort((a, b) => a - b);
+      const minY0 = sortedY0[0];
+      const widths = boxes.map((b) => Math.max(8, b[2] - b[0])).sort((a, b) => a - b);
+      const medColW = widths[Math.floor(widths.length / 2)];
+      const heights = boxes.map((b) => Math.max(12, b[3] - b[1])).sort((a, b) => a - b);
+      const maxColH = heights[heights.length - 1];
+
+      const gaps = [];
+      for (let i = 1; i < boxes.length; i++) {
+        const g = boxes[i][0] - boxes[i - 1][2];
+        if (g >= -4 && g < medColW * 4) gaps.push(Math.max(0, g));
+      }
+      gaps.sort((a, b) => a - b);
+      const medGapX = gaps.length ? gaps[Math.floor(gaps.length / 2)] : Math.round(medColW * 0.45);
+      return { boxes, minY0, medColW, maxColH, medGapX };
+    }
+
+    function isSameVerticalColumn(boxA, boxB) {
+      if (!boxA || !boxB) return false;
+      const [ax0, ay0, ax1, ay1] = boxA;
+      const [bx0, by0, bx1, by1] = boxB;
+      const overlapX = Math.min(ax1, bx1) - Math.max(ax0, bx0);
+      const minW = Math.max(1, Math.min(ax1 - ax0, bx1 - bx0));
+      return overlapX >= 0.45 * minW && by0 >= ay0 && by1 > ay1;
+    }
+
+    function appendLineToColumnContainer(containerEl, lineEl, lIdx, boxes) {
+      const box = boxes && boxes[lIdx];
+      const prevCol = containerEl.lastElementChild;
+      if (
+        prevCol &&
+        prevCol.classList.contains("mong-col") &&
+        lIdx > 0 &&
+        box &&
+        boxes[lIdx - 1] &&
+        isSameVerticalColumn(boxes[lIdx - 1], box)
+      ) {
+        prevCol.appendChild(lineEl);
+        return;
+      }
+      const col = document.createElement("div");
+      col.className = "mong-col";
+      col.appendChild(lineEl);
+      containerEl.appendChild(col);
+    }
+
+    function applyOriginalLayoutToContainer(containerEl, page) {
+      const cols = Array.from(containerEl.querySelectorAll(".mong-col"));
+      const els = Array.from(containerEl.querySelectorAll(".mong-line, .edit-line"));
+      if (!els.length) return;
+      if (!keepOriginalLayout || !page) {
+        cols.forEach((colEl) => {
+          colEl.style.marginLeft = "0px";
+          const segs = Array.from(colEl.querySelectorAll(".mong-line, .edit-line"));
+          segs.forEach((el, sIdx) => {
+            el.style.marginTop = sIdx > 0 ? "16px" : "0px";
+            el.style.marginLeft = "0px";
+            el.style.fontSize = "";
+            el.style.fontWeight = "";
+          });
+        });
+        return;
+      }
+
+      const st = computePageLayoutStats(page);
+      if (!st) return;
+
+      // Measure actual rendered height of the tallest body column to calibrate exact Y scale
+      // across any selected Mongolian font!
+      let pxPerOrigY = 44.0 / Math.max(12, st.medColW);
+      let bestRatioSum = 0;
+      let bestRatioCnt = 0;
+      els.forEach((el) => {
+        const idx = Number(el.dataset.idx);
+        const box = st.boxes[idx];
+        if (!box) return;
+        const bh = box[3] - box[1];
+        const bw = box[2] - box[0];
+        if (bh >= st.maxColH * 0.65 && bw <= st.medColW * 1.3) {
+          const rendH = el.scrollHeight;
+          if (rendH > 80) {
+            bestRatioSum += rendH / bh;
+            bestRatioCnt += 1;
+          }
+        }
+      });
+      if (bestRatioCnt > 0) {
+        pxPerOrigY = bestRatioSum / bestRatioCnt;
+      }
+      const pxPerOrigX = 45.5 / Math.max(12, st.medColW);
+
+      let prevColX1 = null;
+      cols.forEach((colEl) => {
+        const segs = Array.from(colEl.querySelectorAll(".mong-line, .edit-line"));
+        if (!segs.length) return;
+
+        let colX0 = Infinity;
+        let colX1 = -Infinity;
+        segs.forEach((el) => {
+          const box = st.boxes[Number(el.dataset.idx)];
+          if (!box) return;
+          if (box[0] < colX0) colX0 = box[0];
+          if (box[2] > colX1) colX1 = box[2];
+        });
+
+        // Horizontal breathing room between distinct vertical columns
+        let colMarginLeft = 0;
+        if (prevColX1 !== null && Number.isFinite(colX0)) {
+          const rawGap = colX0 - prevColX1;
+          const extraGap = rawGap - st.medGapX;
+          if (extraGap > Math.max(10, st.medColW * 0.35)) {
+            colMarginLeft = Math.min(260, Math.round(extraGap * pxPerOrigX));
+          }
+        }
+        colEl.style.marginLeft = `${colMarginLeft}px`;
+        if (Number.isFinite(colX1)) prevColX1 = colX1;
+
+        let prevSegY1 = null;
+        segs.forEach((el, segIdx) => {
+          const box = st.boxes[Number(el.dataset.idx)];
+          if (!box) return;
+          const [x0, y0, x1, y1] = box;
+          const colW = x1 - x0;
+          el.style.marginLeft = "0px";
+
+          if (segIdx === 0) {
+            // 1. Exact proportional top indent (paragraph first-line indent, title/author offset)
+            const dy = Math.max(0, y0 - st.minY0);
+            const marginTop = dy > Math.max(8, st.medColW * 0.25) ? Math.round(dy * pxPerOrigY) : 0;
+            el.style.marginTop = `${marginTop}px`;
+          } else {
+            // 2. Vertical gap between upper & lower fragments belonging to the SAME column
+            const gapY = prevSegY1 !== null ? Math.max(0, y0 - prevSegY1) : 0;
+            el.style.marginTop = `${Math.max(16, Math.round(gapY * pxPerOrigY))}px`;
+          }
+          prevSegY1 = y1;
+
+          // 3. Subtle display emphasis for bold/large book titles (significantly wider than body columns)
+          if (colW >= st.medColW * 1.32) {
+            el.style.fontSize = "33px";
+            el.style.fontWeight = "700";
+          } else {
+            el.style.fontSize = "";
+            el.style.fontWeight = "";
+          }
+        });
+      });
+    }
+
+    layoutFidelityBtn.addEventListener("click", () => {
+      keepOriginalLayout = !keepOriginalLayout;
+      layoutFidelityBtn.classList.toggle("primary", keepOriginalLayout);
+      layoutFidelityBtn.textContent = keepOriginalLayout ? "原版排版" : "紧凑排版";
+      if (ocrData && ocrData.pages.length) {
+        const page = ocrData.pages[curPageIdx];
+        applyOriginalLayoutToContainer(verticalInner, page);
+        applyOriginalLayoutToContainer(verticalEditor, page);
+        fitVerticalText();
+        statusText.textContent = keepOriginalLayout
+          ? "已启用原版排版：严格按原图还原段首缩进、标题与作者留白（复制/导出保持纯标准编码，无多余空格）"
+          : "已切换为紧凑排版";
+      }
+    });
+    let previewObjectUrl = null;
+    let timerRafId = null;
+    let taskStartPerf = 0;
+
+    function startMsTimer() {
+      stopMsTimer();
+      taskStartPerf = performance.now();
+      timerBadge.className = "timer-badge running";
+      const tick = () => {
+        const ms = Math.round(performance.now() - taskStartPerf);
+        timerBadge.innerHTML = `<span class="spinner"></span> ${ms.toLocaleString()} ms`;
+        timerRafId = requestAnimationFrame(tick);
+      };
+      timerRafId = requestAnimationFrame(tick);
+    }
+
+    function stopMsTimer(finalMs = null, isError = false) {
+      if (timerRafId !== null) {
+        cancelAnimationFrame(timerRafId);
+        timerRafId = null;
+      }
+      if (finalMs !== null) {
+        timerBadge.className = isError ? "timer-badge" : "timer-badge done";
+        timerBadge.textContent = isError ? `⚠ ${finalMs.toLocaleString()} ms` : `⏱ ${finalMs.toLocaleString()} ms`;
+      }
+    }
+
+    function convertForExport(str) {
+      if (!str) return "";
+      if (exportStandard.value === "mw_gb26226") {
+        return str.replace(/\u202f/g, "\u180e");
+      }
+      return str;
+    }
+
+    exportStandard.addEventListener("change", () => {
+      const isMW = exportStandard.value === "mw_gb26226";
+      stdBadge.textContent = isMW ? "传统 MW 民委 / 蒙科立兼容 (180E)" : "国标 GB/T 25914-2023 (202F)";
+      statusText.textContent = isMW
+        ? "已切换导出编码：传统 MW 民委 / 蒙科立兼容标准（格助词 U+180E · 纯蒙古文标点 · 无非法 FVS1）"
+        : "已切换导出编码：2023 国标 GB/T 25914-2023 / Unicode 14.0+（格助词 U+202F · 纯蒙古文标点 · 无非法 FVS1）";
+    });
+
+    textScaleSlider.addEventListener("input", () => {
+      userTextZoom = Number(textScaleSlider.value) / 100.0;
+      textScaleVal.textContent = `${textScaleSlider.value}%`;
+      fitVerticalText();
+    });
+    textScaleSlider.addEventListener("dblclick", () => {
+      textScaleSlider.value = "100";
+      userTextZoom = 1.0;
+      textScaleVal.textContent = "100%";
+      fitVerticalText();
+    });
+
+    function formatDisplayMongolian(str) {
+      // Only adapt U+202F -> U+180E for visual rendering in Inner Mongolia 180E fonts (MQG8200 / GLT / Oyun).
+      // Underlying ocrData, Copy, .txt, and .json exports ALWAYS remain 100% strict Unicode 12.1+ (U+202F)!
+      if (currentFontMeta && currentFontMeta.suffix_separator === "180E") {
+        return str.replace(/\u202f/g, "\u180e");
+      }
+      return str;
+    }
+
+    function restoreStrictUnicodeFromDisplay(str) {
+      // Reverse display-only 180E suffix mapping back to strict Unicode 12.1+ U+202F:
+      // Real MVS (U+180E) ONLY appears right before word-final A (1820) or E (1821).
+      if (currentFontMeta && currentFontMeta.suffix_separator === "180E") {
+        return str.replace(/\u180e(?![\u1820\u1821](?=$|[\s\u202f\u1800-\u1805.,!?;:()《》—\-]))/g, "\u202f");
+      }
+      return str;
+    }
+
+    async function loadWebFonts() {
+      try {
+        const res = await fetch("/api/fonts");
+        availableFonts = await res.json();
+        fontSelect.innerHTML = "";
+
+        availableFonts.forEach((f) => {
+          const opt = document.createElement("option");
+          opt.value = f.id;
+          opt.textContent = f.label;
+          fontSelect.appendChild(opt);
+        });
+        if (!availableFonts.length) {
+          const opt = document.createElement("option");
+          opt.value = "system";
+          opt.textContent = "系统默认蒙文字体";
+          fontSelect.appendChild(opt);
+        }
+        await applySelectedFont();
+      } catch (e) {
+        console.warn("Font list unavailable:", e);
+      }
+    }
+
+    async function applySelectedFont() {
+      const fid = fontSelect.value;
+      const meta = availableFonts.find((f) => f.id === fid);
+      if (!meta) {
+        currentFontMeta = { id: "system", suffix_separator: "202F" };
+        document.documentElement.style.setProperty("--mong-font", "'Noto Sans Mongolian', 'Mongolian Baiti', sans-serif");
+        return;
+      }
+
+      const fam = `WebMong_${meta.id.replace(/[^a-zA-Z0-9_]/g, "_")}`;
+      if (!loadedFontIds.has(meta.id)) {
+        const styleEl = document.getElementById("dynamicFontStyle");
+        styleEl.textContent += `@font-face { font-family: '${fam}'; src: url('${meta.url}') format('truetype'); font-display: swap; }\n`;
+        loadedFontIds.add(meta.id);
+        try {
+          await document.fonts.load(`26px '${fam}'`);
+        } catch (e) {
+          console.warn("Font load fallback:", e);
+        }
+      }
+
+      currentFontMeta = meta;
+      document.documentElement.style.setProperty("--mong-font", `'${fam}', 'Noto Sans Mongolian', sans-serif`);
+      if (ocrData && ocrData.pages.length) {
+        renderVerticalTextOnly();
+        renderVerticalEditorOnly();
+        statusText.textContent = `已热切换显示字体：${meta.label}（复制/导出仍严格保持 Unicode 12.1+ 标准编码）`;
+      }
+    }
+    fontSelect.addEventListener("change", () => { applySelectedFont(); });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const h = await res.json();
+        const badge = document.getElementById("modelBadge");
+        if (h.model_loaded) {
+          const tag = h.model_name ? `${h.model_name} (${h.img_height || 48}px · ${h.backend})` : h.backend;
+          badge.textContent = `已加载: ${tag}`;
+          badge.className = "badge";
+        } else {
+          badge.textContent = "仅版面检测模式（未加载模型）";
+          badge.className = "badge warn";
+        }
+      } catch (e) {
+        statusText.textContent = "无法连接后端 API";
+      }
+    }
+    checkHealth();
+    loadWebFonts();
+
+    function setFile(f) {
+      selectedFile = f;
+      runBtn.disabled = !f;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+      if (!f) {
+        statusText.textContent = "就绪";
+        return;
+      }
+      const kb = (f.size / 1024).toFixed(1);
+      const isPdf = f.name.toLowerCase().endsWith(".pdf") || f.type === "application/pdf";
+      document.getElementById("scanInfo").textContent = `已加载文件：${f.name} (${kb} KB)`;
+      statusText.textContent = `✅ 已接收文件: ${f.name} (${kb} KB)，点击右上角「开始识别」即可实时流式输出！`;
+
+      // Show immediate visual upload confirmation right inside the left pane
+      scanStage.style.display = "none";
+      dropzone.style.display = "flex";
+      if (isPdf) {
+        dropzone.innerHTML = `
+          <div class="upload-preview">
+            <div style="font-size:44px;line-height:1;">📄</div>
+            <div class="upload-meta">✅ PDF 已上传就绪 · ${f.name} (${kb} KB)</div>
+            <p style="font-size:12px;margin:0;color:var(--muted);">点击右上角「开始识别」开始逐列流式 OCR（可点击此处重新更换文件）</p>
+          </div>
+        `;
+      } else {
+        previewObjectUrl = URL.createObjectURL(f);
+        dropzone.innerHTML = `
+          <div class="upload-preview">
+            <img src="${previewObjectUrl}" alt="Uploaded preview" />
+            <div class="upload-meta">✅ 图片已上传就绪 · ${f.name} (${kb} KB)</div>
+            <p style="font-size:12px;margin:0;color:var(--muted);">点击右上角「开始识别」开始逐列流式 OCR（点击此处可更换图片）</p>
+          </div>
+        `;
+      }
+
+      // Reset right pane to clear "ready" state
+      verticalInner.style.transform = "none";
+      verticalInner.innerHTML = `
+        <div style="writing-mode:horizontal-tb;text-align:center;color:var(--muted);font-size:13px;padding:18px;">
+          <div style="color:var(--accent);font-weight:600;margin-bottom:6px;">✅ 文件已就绪：${f.name}</div>
+          <div>点击右上角「开始识别」，右侧将按列实时流式输出蒙古文并精确计时（毫秒）</div>
+        </div>
+      `;
+      timerBadge.className = "timer-badge";
+      timerBadge.textContent = "⏱ 0 ms";
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      setFile(e.target.files[0] || null);
+      e.target.value = "";
+    });
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    });
+
+    function buildMongLineElement(ln, lIdx, animate = false) {
+      const div = document.createElement("div");
+      div.className = "mong-line" + (animate ? " stream-in" : "");
+      div.dataset.idx = lIdx;
+      div.addEventListener("click", () => highlightLine(lIdx));
+
+      if (ln.words && ln.words.length) {
+        ln.words.forEach((w, wIdx) => {
+          const span = document.createElement("span");
+          span.className = "word-tok" + (w.flagged ? " flagged" : "");
+          span.textContent = formatDisplayMongolian(w.word) + (wIdx < ln.words.length - 1 ? " " : "");
+          const lat = mongolianToLatin(w.word);
+          span.title = w.flagged
+            ? `拉丁: ${lat} · 置信度 ${(w.confidence * 100).toFixed(1)}% (${w.reason}) · 点击校对`
+            : `拉丁: ${lat} · 置信度 ${(w.confidence * 100).toFixed(1)}% · 点击查码/切换同型字`;
+          span.addEventListener("mouseenter", () => {
+            hoverLatinBar.textContent = `拉丁: ${lat}  |  Unicode: ${formatCodePoints(w.word)}`;
+          });
+          span.addEventListener("mouseleave", () => {
+            hoverLatinBar.textContent = "悬停或点击任意词查看拉丁转写与同型字切换";
+          });
+          span.addEventListener("click", (ev) => {
+            highlightLine(lIdx);
+            showWordPopover(ev, lIdx, wIdx, w);
+          });
+          div.appendChild(span);
+        });
+      } else {
+        div.textContent = formatDisplayMongolian(ln.text || "");
+      }
+      return div;
+    }
+
+    function renderLeftScanOnly(page, boxes) {
+      dropzone.style.display = "none";
+      scanStage.style.display = "block";
+      const nav = document.getElementById("pageNav");
+      nav.style.display = ocrData && ocrData.num_pages > 1 ? "flex" : "none";
+      document.getElementById("pageLabel").textContent = `第 ${page.page_index} 页 (${curPageIdx + 1}/${ocrData.num_pages})`;
+      const rects = boxes.map((bbox, idx) => {
+        const [x0, y0, x1, y1] = bbox;
+        return `
+          <rect class="bbox-rect" data-idx="${idx}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"></rect>
+          <text class="bbox-num" x="${x0 + 3}" y="${Math.max(18, y0 + 18)}">${idx + 1}</text>
+        `;
+      }).join("");
+      scanStage.innerHTML = `
+        <img src="${page.image_data_url}" alt="Scanned page" />
+        <svg viewBox="0 0 ${page.width} ${page.height}" preserveAspectRatio="none">${rects}</svg>
+      `;
+      scanStage.querySelectorAll(".bbox-rect").forEach((el) => {
+        el.addEventListener("click", () => highlightLine(Number(el.dataset.idx)));
+      });
+      fitLeftScan();
+    }
+
+    runBtn.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      runBtn.disabled = true;
+      runBtn.innerHTML = `<span class="spinner"></span> 识别中...`;
+      ["saveCorrBtn", "copyBtn", "dlTxtBtn", "dlJsonBtn"].forEach((id) => (document.getElementById(id).disabled = true));
+
+      // Force proofread stream view so user watches columns arrive live
+      if (isEditMode) {
+        isEditMode = false;
+        verticalViewport.style.display = "flex";
+        editViewport.style.display = "none";
+        document.getElementById("modeVertBtn").classList.add("primary");
+        document.getElementById("modeEditBtn").classList.remove("primary");
+      }
+
+      progressBarWrap.style.display = "block";
+      progressBarFill.style.width = "4%";
+      startMsTimer();
+
+      const mode = document.getElementById("decodeMode").value;
+      statusText.textContent = `⏳ 正在上传并检测竖排版面（模式: ${mode}）...`;
+      verticalInner.style.transform = "none";
+      verticalInner.innerHTML = `
+        <div style="writing-mode:horizontal-tb;color:var(--accent);font-size:13px;display:flex;align-items:center;gap:8px;">
+          <span class="spinner"></span> 正在纠偏并切分竖排文本列，结果即将逐列流式呈现...
+        </div>
+      `;
+
+      const fd = new FormData();
+      fd.append("file", selectedFile);
+      fd.append("start_page", document.getElementById("startPage").value);
+      fd.append("max_pages", document.getElementById("maxPages").value);
+      fd.append("decode_mode", mode);
+
+      try {
+        const res = await fetch("/api/ocr/stream", { method: "POST", body: fd });
+        if (!res.ok) throw new Error(await res.text());
+        if (!res.body) throw new Error("浏览器不支持流式响应");
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let sseBuf = "";
+        let doneSummary = null;
+
+        const handleEvent = (ev) => {
+          if (ev.type === "meta") {
+            ocrData = {
+              filename: ev.filename,
+              is_pdf: ev.is_pdf,
+              num_pages: ev.num_pages,
+              model_loaded: ev.model_loaded,
+              decode_mode: ev.decode_mode,
+              full_text: "",
+              pages: [],
+            };
+            curPageIdx = 0;
+          } else if (ev.type === "page_detected") {
+            const pageObj = {
+              page_index: ev.page_index,
+              width: ev.width,
+              height: ev.height,
+              skew_angle: ev.skew_angle,
+              model_loaded: ocrData.model_loaded,
+              full_text: "",
+              lines: [],
+              image_data_url: ev.image_data_url,
+              _total_lines: ev.total_lines,
+              _bboxes: ev.bboxes,
+            };
+            ocrData.pages[ev.page_idx] = pageObj;
+            if (ev.page_idx === curPageIdx) {
+              document.getElementById("scanInfo").textContent =
+                `检测到 ${ev.total_lines} 列竖排文本 · 纠偏 ${ev.skew_angle}° · 检测耗时 ${ev.detect_ms} ms`;
+              renderLeftScanOnly(pageObj, ev.bboxes);
+              verticalInner.innerHTML = "";
+              if (ev.total_lines === 0) {
+                verticalInner.innerHTML = `<div style="writing-mode:horizontal-tb;color:var(--muted);font-size:13px;">未检测到竖排文本列</div>`;
+              }
+            }
+            progressBarFill.style.width = "10%";
+            statusText.textContent = `版面检测完成（${ev.total_lines} 列 · ${ev.detect_ms} ms），正在逐列流式识别...`;
+          } else if (ev.type === "line") {
+            const pageObj = ocrData.pages[ev.page_idx];
+            if (!pageObj) return;
+            pageObj.lines.push(ev.line);
+            pageObj.full_text = pageObj.lines.map((l) => l.text).filter(Boolean).join("\n");
+
+            const pct = Math.min(99, Math.round(10 + ((ev.line_idx + 1) / Math.max(1, ev.total_lines)) * 88));
+            progressBarFill.style.width = `${pct}%`;
+
+            if (ev.page_idx === curPageIdx) {
+              if (!pageObj.model_loaded) {
+                if (ev.line_idx === 0) {
+                  verticalInner.innerHTML = `<div style="writing-mode:horizontal-tb;color:#92400e;background:var(--warn-bg);padding:12px;border-radius:8px;font-size:13px;">
+                    当前为<strong>版面检测预览模式</strong>（检测到 ${ev.total_lines} 列竖排文本）。
+                  </div>`;
+                }
+              } else {
+                appendLineToColumnContainer(
+                  verticalInner,
+                  buildMongLineElement(ev.line, ev.line_idx, true),
+                  ev.line_idx,
+                  pageObj._bboxes,
+                );
+                highlightLine(ev.line_idx);
+                fitVerticalText();
+              }
+            }
+            statusText.textContent =
+              `⚡ 流式识别中：第 ${ev.page_idx + 1} 页 ${ev.line_idx + 1} / ${ev.total_lines} 列 · 本列 ${ev.line_ms} ms · 累计 ${ev.elapsed_ms.toLocaleString()} ms`;
+          } else if (ev.type === "page_done") {
+            const pageObj = ocrData.pages[ev.page_idx];
+            if (pageObj) pageObj.full_text = ev.full_text;
+          } else if (ev.type === "done") {
+            doneSummary = ev;
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          sseBuf += decoder.decode(value, { stream: true });
+          const frames = sseBuf.split("\n\n");
+          sseBuf = frames.pop() || "";
+          for (const frame of frames) {
+            const line = frame.split("\n").find((l) => l.startsWith("data: "));
+            if (!line) continue;
+            try {
+              handleEvent(JSON.parse(line.slice(6)));
+            } catch (parseErr) {
+              console.warn("SSE parse skip:", parseErr);
+            }
+          }
+        }
+
+        const clientTotalMs = Math.round(performance.now() - taskStartPerf);
+        const srvTotalMs = doneSummary ? doneSummary.total_ms : clientTotalMs;
+        stopMsTimer(clientTotalMs, false);
+        progressBarFill.style.width = "100%";
+        setTimeout(() => { progressBarWrap.style.display = "none"; }, 500);
+
+        if (ocrData && ocrData.pages.length) {
+          ocrData.full_text = ocrData.pages.map((p) => p.full_text).filter(Boolean).join("\n\n");
+          highlightLine(-1);
+          renderVerticalEditorOnly();
+          fitVerticalText();
+          ["saveCorrBtn", "copyBtn", "dlTxtBtn", "dlJsonBtn"].forEach((id) => (document.getElementById(id).disabled = false));
+        }
+
+        const detMs = doneSummary ? doneSummary.detect_ms : 0;
+        const recMs = doneSummary ? doneSummary.recognize_ms : srvTotalMs;
+        const totalLines = doneSummary ? doneSummary.total_lines : (ocrData?.pages[0]?.lines.length || 0);
+        statusText.textContent =
+          `✅ 识别完成！共 ${totalLines} 列 · 总耗时 ${clientTotalMs.toLocaleString()} ms（版面检测 ${detMs.toLocaleString()} ms + 模型识别 ${recMs.toLocaleString()} ms · 模式 ${mode}）`;
+      } catch (err) {
+        const failMs = Math.round(performance.now() - taskStartPerf);
+        stopMsTimer(failMs, true);
+        progressBarWrap.style.display = "none";
+        statusText.textContent = `❌ 识别失败 (${failMs.toLocaleString()} ms): ${err.message}`;
+      } finally {
+        runBtn.innerHTML = "开始识别";
+        runBtn.disabled = !selectedFile;
+      }
+    });
+
+    function highlightLine(idx) {
+      document.querySelectorAll(".bbox-rect").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.idx) === idx);
+      });
+      document.querySelectorAll(".mong-line, .edit-line").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.idx) === idx);
+      });
+    }
+
+    let activePopoverAnchor = { x: 0, y: 0 };
+
+    function renderPopoverContent(lineIdx, wordIdx, selectedCharIdx = -1) {
+      const page = ocrData.pages[curPageIdx];
+      const line = page.lines[lineIdx];
+      const wordObj = line.words[wordIdx];
+      const chars = Array.from(wordObj.word || "");
+
+      const headerTitle = wordObj.flagged
+        ? `置信度 ${(wordObj.confidence * 100).toFixed(1)}% · ${escapeHtml(wordObj.reason || "复核")}`
+        : `置信度 ${(wordObj.confidence * 100).toFixed(1)}% · 拉丁编码核对`;
+
+      let chipsHtml = "";
+      chars.forEach((ch, cIdx) => {
+        const lat = escapeHtml(mongolianCharToLatin(ch));
+        const cpHex = `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+        const opts = HOMOGRAPH_OPTIONS[ch];
+        const isCtrl = Object.prototype.hasOwnProperty.call(CTRL_NAMES, ch);
+        const cls = [
+          "lat-chip",
+          opts ? "swappable" : "",
+          isCtrl ? "ctrl" : "",
+          cIdx === selectedCharIdx ? "selected" : "",
+        ].filter(Boolean).join(" ");
+        const tip = CTRL_NAMES[ch] || `${lat} (${cpHex})${opts ? " · 点击切换同型字" : ""}`;
+        chipsHtml += `<span class="${cls}" data-cidx="${cIdx}" title="${escapeHtml(tip)}">${lat}</span>`;
+      });
+
+      let swapHtml = "";
+      if (selectedCharIdx >= 0 && selectedCharIdx < chars.length) {
+        const curCh = chars[selectedCharIdx];
+        const opts = HOMOGRAPH_OPTIONS[curCh] || [];
+        if (opts.length) {
+          const curLat = escapeHtml(mongolianCharToLatin(curCh));
+          const btns = opts.map((rep) => {
+            const rLat = escapeHtml(mongolianCharToLatin(rep));
+            const rCp = `U+${rep.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+            return `<button class="swap-opt" data-rep="${escapeHtml(rep)}" title="替换为 ${rLat} (${rCp})">${rLat}</button>`;
+          }).join("");
+          swapHtml = `<div class="swap-bar"><span>把 <b>${curLat}</b> 改为:</span>${btns}</div>`;
+        }
+      }
+
+      let altsHtml = "";
+      if (wordObj.alternatives && wordObj.alternatives.length) {
+        altsHtml += `<div class="pop-section-label">模型候选（红字为与当前词不同的字母）：</div>`;
+        wordObj.alternatives.forEach((alt) => {
+          const diffLat = renderLatinDiffHtml(wordObj.word, alt);
+          altsHtml += `
+            <button class="alt-btn" data-alt="${escapeHtml(alt)}">
+              <span class="alt-mong">${escapeHtml(formatDisplayMongolian(alt))}</span>
+              <span class="alt-latin">${diffLat}</span>
+            </button>
+          `;
+        });
+      }
+
+      const doneBtnHtml = wordObj.flagged
+        ? `<div class="pop-footer"><button id="popConfirmBtn" class="primary" style="padding:4px 10px;">确认无误（取消标黄）</button></div>`
+        : "";
+
+      popover.innerHTML = `
+        <h4>
+          <span>${headerTitle}</span>
+          <button class="pop-close" id="popCloseBtn" title="关闭">×</button>
+        </h4>
+        <div class="pop-section-label">当前拼写（虚线字母可点击一键切换同型字）：</div>
+        <div class="latin-chips">${chipsHtml}</div>
+        ${swapHtml}
+        ${altsHtml}
+        ${doneBtnHtml}
+      `;
+
+      // Clamp popover smoothly inside viewport after content layout
+      popover.style.display = "block";
+      const rect = popover.getBoundingClientRect();
+      const left = Math.max(8, Math.min(window.innerWidth - rect.width - 12, activePopoverAnchor.x + 8));
+      const top = Math.max(8, Math.min(window.innerHeight - rect.height - 12, activePopoverAnchor.y + 8));
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+
+      const commitWordChange = (newWord, clearFlag = false) => {
+        const oldWord = wordObj.word;
+        wordObj.word = newWord;
+        if (clearFlag) wordObj.flagged = false;
+        if (oldWord && oldWord !== newWord) {
+          wordObj.alternatives = [oldWord, ...(wordObj.alternatives || []).filter((a) => a !== newWord && a !== oldWord)].slice(0, 4);
+        }
+        line.text = line.words.map((w) => w.word).join(" ");
+        page.full_text = page.lines.map((l) => l.text).filter(Boolean).join("\n");
+        renderVerticalTextOnly();
+        renderVerticalEditorOnly();
+        highlightLine(lineIdx);
+      };
+
+      popover.querySelector("#popCloseBtn")?.addEventListener("click", () => {
+        popover.style.display = "none";
+      });
+      popover.querySelector("#popConfirmBtn")?.addEventListener("click", () => {
+        wordObj.flagged = false;
+        popover.style.display = "none";
+        renderVerticalTextOnly();
+        highlightLine(lineIdx);
+      });
+      popover.querySelectorAll(".lat-chip.swappable").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const cIdx = Number(chip.dataset.cidx);
+          renderPopoverContent(lineIdx, wordIdx, cIdx === selectedCharIdx ? -1 : cIdx);
+        });
+      });
+      popover.querySelectorAll(".swap-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (selectedCharIdx < 0 || selectedCharIdx >= chars.length) return;
+          const nextChars = chars.slice();
+          nextChars[selectedCharIdx] = btn.dataset.rep;
+          commitWordChange(nextChars.join(""), false);
+          renderPopoverContent(lineIdx, wordIdx, -1);
+        });
+      });
+      popover.querySelectorAll(".alt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          commitWordChange(btn.dataset.alt, true);
+          popover.style.display = "none";
+        });
+      });
+    }
+
+    function showWordPopover(ev, lineIdx, wordIdx, _wordObj) {
+      ev.stopPropagation();
+      activePopoverAnchor = { x: ev.clientX, y: ev.clientY };
+      renderPopoverContent(lineIdx, wordIdx, -1);
+    }
+
+    document.addEventListener("click", () => { popover.style.display = "none"; });
+
+    /* Proportionally fit left scan image + SVG overlay strictly inside leftBody with ZERO scrollbars */
+    function fitLeftScan() {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      const availW = Math.max(100, leftBody.clientWidth - 24);
+      const availH = Math.max(100, leftBody.clientHeight - 24);
+      const scale = Math.min(availW / page.width, availH / page.height);
+      scanStage.style.width = `${Math.floor(page.width * scale)}px`;
+      scanStage.style.height = `${Math.floor(page.height * scale)}px`;
+    }
+
+    function fitVerticalContainer(containerEl) {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      const availW = Math.max(100, rightBody.clientWidth - 24);
+      const availH = Math.max(100, rightBody.clientHeight - 24);
+      const vpEl = isEditMode ? editViewport : verticalViewport;
+
+      containerEl.style.transform = "none";
+      containerEl.style.maxHeight = "none";
+      containerEl.style.fontSize = "26px";
+      applyOriginalLayoutToContainer(containerEl, page);
+
+      const natW = containerEl.scrollWidth;
+      const natH = containerEl.scrollHeight;
+      if (natW <= 0 || natH <= 0) return;
+
+      const baseScale = Math.min(1.0, availW / natW, availH / natH);
+      const finalScale = baseScale * userTextZoom;
+      containerEl.style.transform = `scale(${finalScale.toFixed(4)})`;
+
+      // Keep strictly scrollbar-free at <= 100% auto-fit; allow smooth pan only when user zooms > 100%
+      vpEl.style.overflow = userTextZoom > 1.02 ? "auto" : "hidden";
+      vpEl.style.alignItems = userTextZoom > 1.02 ? "flex-start" : "center";
+      vpEl.style.justifyContent = userTextZoom > 1.02 ? "flex-start" : "center";
+      containerEl.style.transformOrigin = userTextZoom > 1.02 ? "top left" : "center center";
+    }
+
+    function fitVerticalText() {
+      if (!isEditMode) {
+        fitVerticalContainer(verticalInner);
+      } else {
+        fitVerticalContainer(verticalEditor);
+      }
+    }
+
+    function renderVerticalEditorOnly() {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      verticalEditor.innerHTML = "";
+
+      const boxes = (page._bboxes && page._bboxes.length)
+        ? page._bboxes
+        : page.lines.map((l) => l.bbox);
+      page.lines.forEach((ln, lIdx) => {
+        const div = document.createElement("div");
+        div.className = "edit-line";
+        div.dataset.idx = lIdx;
+        div.contentEditable = "true";
+        div.spellcheck = false;
+        div.textContent = formatDisplayMongolian(ln.text || "");
+
+        div.addEventListener("focus", () => highlightLine(lIdx));
+        div.addEventListener("input", () => {
+          const strictTxt = restoreStrictUnicodeFromDisplay(div.textContent || "").replace(/^[ \t\r\n]+|[ \t\r\n\u202f]+$/g, "");
+          ln.text = strictTxt;
+          // Sync edited words back so switching to proofread view preserves user edits
+          ln.words = strictTxt ? strictTxt.split(/\s+/).map((w) => ({
+            word: w, confidence: 1.0, flagged: false, reason: "", alternatives: []
+          })) : [];
+          page.full_text = page.lines.map((l) => l.text).filter(Boolean).join("\n");
+          fitVerticalContainer(verticalEditor);
+        });
+        appendLineToColumnContainer(verticalEditor, div, lIdx, boxes);
+      });
+      if (isEditMode) requestAnimationFrame(() => fitVerticalContainer(verticalEditor));
+    }
+
+    window.addEventListener("resize", () => {
+      fitLeftScan();
+      fitVerticalText();
+    });
+
+    function renderVerticalTextOnly() {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      verticalInner.innerHTML = "";
+      if (!page.model_loaded) {
+        verticalInner.innerHTML = `<div style="writing-mode:horizontal-tb;color:#92400e;background:var(--warn-bg);padding:12px;border-radius:8px;font-size:13px;">
+          当前为<strong>版面检测预览模式</strong>（检测到 ${page.lines.length} 列竖排文本）。请加载 ONNX 或 .pt 权重启用识别。
+        </div>`;
+      } else {
+        const boxes = (page._bboxes && page._bboxes.length)
+          ? page._bboxes
+          : page.lines.map((l) => l.bbox);
+        page.lines.forEach((ln, lIdx) => {
+          appendLineToColumnContainer(
+            verticalInner,
+            buildMongLineElement(ln, lIdx, false),
+            lIdx,
+            boxes,
+          );
+        });
+      }
+      requestAnimationFrame(fitVerticalText);
+    }
+
+    function renderPage() {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      document.getElementById("scanInfo").textContent =
+        `检测到 ${page.lines.length} 列竖排文本 · 纠偏 ${page.skew_angle}°`;
+      renderLeftScanOnly(page, page.lines.map((ln) => ln.bbox));
+
+      renderVerticalTextOnly();
+      renderVerticalEditorOnly();
+    }
+
+    document.getElementById("prevPage").addEventListener("click", () => {
+      if (curPageIdx > 0) { curPageIdx--; renderPage(); }
+    });
+    document.getElementById("nextPage").addEventListener("click", () => {
+      if (ocrData && curPageIdx < ocrData.pages.length - 1) { curPageIdx++; renderPage(); }
+    });
+    document.getElementById("modeVertBtn").addEventListener("click", () => {
+      isEditMode = false;
+      verticalViewport.style.display = "flex";
+      editViewport.style.display = "none";
+      document.getElementById("modeVertBtn").classList.add("primary");
+      document.getElementById("modeEditBtn").classList.remove("primary");
+      renderVerticalTextOnly();
+    });
+    document.getElementById("modeEditBtn").addEventListener("click", () => {
+      isEditMode = true;
+      verticalViewport.style.display = "none";
+      editViewport.style.display = "flex";
+      document.getElementById("modeEditBtn").classList.add("primary");
+      document.getElementById("modeVertBtn").classList.remove("primary");
+      renderVerticalEditorOnly();
+    });
+
+    function getExportText() {
+      const raw = ocrData ? ocrData.pages.map((p) => p.full_text).filter(Boolean).join("\n\n") : "";
+      return convertForExport(raw);
+    }
+
+    document.getElementById("saveCorrBtn").addEventListener("click", async () => {
+      if (!ocrData || !ocrData.pages.length) return;
+      const page = ocrData.pages[curPageIdx];
+      try {
+        const res = await fetch("/api/save-correction", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: ocrData.filename,
+            page_index: page.page_index,
+            lines: page.lines.map((l) => ({
+              reading_order: l.reading_order,
+              bbox: l.bbox,
+              text: l.text,
+            })),
+          }),
+        });
+        const out = await res.json();
+        statusText.textContent =
+          `✅ 已保存本页 ${out.saved_lines} 列真书图文样本（含 ${out.saved_images} 张高清切图，累计已攒 ${out.total_samples} 列 → ${out.path}）！`;
+      } catch (err) {
+        statusText.textContent = `保存校对样本失败: ${err.message}`;
+      }
+    });
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(getExportText());
+      const stdName = exportStandard.value === "mw_gb26226" ? "MW 民委共享工程标准 (180E)" : "国际 Unicode 12.1+ 标准 (202F)";
+      statusText.textContent = `已复制 ${stdName} 蒙古文到剪贴板！`;
+    });
+    document.getElementById("dlTxtBtn").addEventListener("click", () => {
+      const blob = new Blob([getExportText()], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      const suffix = exportStandard.value === "mw_gb26226" ? "_mw" : "_u12";
+      a.href = URL.createObjectURL(blob);
+      a.download = `mongolia_ocr${suffix}.txt`;
+      a.click();
+    });
+    document.getElementById("dlJsonBtn").addEventListener("click", () => {
+      const clean = {
+        ...ocrData,
+        encoding_standard: exportStandard.value,
+        full_text: getExportText(),
+        pages: ocrData.pages.map(({ image_data_url, ...rest }) => ({
+          ...rest,
+          full_text: convertForExport(rest.full_text),
+          lines: rest.lines.map((l) => ({ ...l, text: convertForExport(l.text) })),
+        })),
+      };
+      const blob = new Blob([JSON.stringify(clean, null, 2)], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      const suffix = exportStandard.value === "mw_gb26226" ? "_mw" : "_u12";
+      a.href = URL.createObjectURL(blob);
+      a.download = `mongolia_ocr${suffix}.json`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
